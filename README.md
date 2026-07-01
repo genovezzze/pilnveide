@@ -1,62 +1,101 @@
 # Ventspils pedagogu profesionālās pilnveides platforma
 
-Node.js + Express + Prisma + SQLite (izstrādei) / PostgreSQL (izvietošanai). Servera renderēti EJS skati, sesiju autentifikācija ar lomām (pedagogs / administrators / kursu vadītājs).
+Prezentējams un paplašināms MVP vienotai pedagogu profesionālās pilnveides plānošanai. Saskarne ir latviešu valodā un pielāgota administratoram, pedagogam un kursu vadītājam.
 
-## 0. Zināms ierobežojums šajā datorā
+## Iespējas
 
-Šajā (korporatīvi pārvaldītajā) datorā grupas politika bloķē Node.js izpildi, tāpēc kods ir sarakstīts, bet nav vēl palaists/testēts šajā vietā. Lai palaistu:
+- kursu katalogs ar meklēšanu un kombinējamiem filtriem;
+- kursi, moduļi, norises, vietu limiti un apstiprināšanas plūsma;
+- lomu skati: administrators, pedagogs, kursu vadītājs;
+- mēneša kalendārs un norises informācijas panelis;
+- laika, vadītāja, mērķauditorijas, telpas un moduļu konfliktu noteikšana;
+- pieteikumu apstiprināšana un apmeklējuma atzīmēšana;
+- automātiska pabeigto stundu un gada minimuma uzskaite;
+- visi 14 analītiskie skati ar filtriem un CSV eksportu;
+- Neon/PostgreSQL shēma un sākuma dati;
+- pilnvērtīgs demo režīms bez ārēja datu avota.
 
-- **A) IT atbloķē Node.js** šajā datorā (parasti pietiek atļaut `node.exe`/`npm` no lietotāja profila vai instalēt caur uzņēmuma apstiprinātu MSI, ne winget), **VAI**
-- **B) izmanto citu (nepārvaldītu) datoru** ar šo pašu kodu (nokopēt `C:\Pilnveide` mapi vai izmantot git), **VAI**
-- **C) izmanto GitHub Codespaces** (pārlūkā, bez lokālas instalācijas) — ielādē kodu GitHub repozitorijā un atver Codespace.
+## Tehnoloģijas
 
-Kad ir pieejama strādājoša Node.js vide, turpini ar 1. soli.
+Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, shadcn/ui principos veidoti komponenti, React Hook Form, Zod, Recharts un Neon PostgreSQL.
 
-## 1. Uzstādīšana lokālai izstrādei
+## Lokālā palaišana
+
+Nepieciešams Node.js 20 vai jaunāks.
 
 ```bash
-cd C:\Pilnveide
 npm install
-copy .env.example .env
-npx prisma migrate dev --name init
-npm run seed
+copy .env.example .env.local
 npm run dev
 ```
 
-Atver `http://localhost:3000`. Demo lietotāji (parole visiem: `Parole123`):
+Atveriet `http://localhost:3000`. Ja `DATABASE_URL` nav norādīts, lietotne izmanto atmiņā glabātus demonstrācijas datus. Augšējā joslā ar lauku **Skats** var pārslēgt lomu.
+
+Pieteikšanās prezentācijas lapa ir pieejama adresē `/login`. Demo lietotāji:
 
 | Loma | E-pasts |
 |---|---|
-| Administrators | admin@ventspils.lv |
-| Kursu vadītājs | sandra.ozola@metodcentrs.lv |
-| Pedagogs | baiba.vitola@izglitiba.ventspils.lv |
+| Administrators | `admin@ventspils.lv` |
+| Pedagogs | `baiba.vitola@ventspils.lv` |
+| Kursu vadītājs | `sandra.ozola@metodcentrs.lv` |
 
-Datu bāzi var pārlūkot vizuāli ar `npx prisma studio`.
+Demo režīmā parole netiek pārbaudīta.
 
-## 2. Kas ir uzbūvēts
+## Neon pieslēgšana
 
-- **Datu modelis** (`prisma/schema.prisma`): kursi, moduļi (kombinējami starp kursiem), norises, pieteikumi, lietotāji/lomas, iestādes, nodrošinātāji, mērķauditorijas, priekšmeti, izglītības posmi.
-- **Autentifikācija un lomas** (`src/middleware/auth.js`, `src/services/authService.js`).
-- **Katalogs un pieteikšanās** (`/courses`, reģistrācija ar vietu limitu un automātisku/manuālu apstiprināšanu, rinda pārpildes gadījumā).
-- **Administrēšana**: kursu/moduļu/norišu CRUD, publicēšana, apstiprināšanas rinda, apmeklējuma atzīmēšana (`/admin/*`).
-- **Pārklāšanās (konfliktu) noteikšana**: laika pārklāšanās + kopīga mērķgrupa, brīdinājums (nebloķē), gan formā dzīvajā laikā, gan apkopotā skatā.
-- **Visi 14 skati**: pa kursiem, pedagogiem, iestādēm, priekšmetiem, izglītības posmiem, mēnešiem, datumiem, kursu vadītājiem (`/reports/*`), + konfliktu analīze, noslodze, stundu uzskaite, pieprasījuma analīze, nodrošinātāju salīdzinājums, pedagoga ceļa karte (`/my/dashboard`), iestādes vadības pārskats (`/reports/schools/:id`).
-- **Demo dati** (`prisma/seed.js`): 5 iestādes, 4 nodrošinātāji, 15 lietotāji, 8 moduļi (t.sk. koplietoti starp kursiem), 6 kursi (visi 4 tipi), ~10 norises (t.sk. 2 apzināti pārklājošies pāri), ~25 pieteikumi ar dažādiem statusiem.
+1. Izveidojiet Neon projektu un sadaļā **Connect** nokopējiet pooled savienojuma virkni.
+2. Nokopējiet `.env.example` uz `.env.local` un norādiet:
 
-## 3. Izvietošana (Render + Neon Postgres)
+```env
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
+```
 
-1. Izveido bezmaksas kontu [neon.tech](https://neon.tech), izveido datubāzi, nokopē tās `DATABASE_URL`.
-2. `prisma/schema.prisma`: nomaini `provider = "sqlite"` uz `provider = "postgresql"`.
-3. Izveido bezmaksas kontu [render.com](https://render.com), izveido "Web Service" no šī git repozitorija:
-   - **Build Command:** `npm install && npx prisma generate`
-   - **Release Command:** `npx prisma migrate deploy`
-   - **Start Command:** `node src/server.js`
-   - **Environment Variables:** `DATABASE_URL` (no Neon), `SESSION_SECRET` (jauna nejauša virkne), `NORM_HOURS`, `NORM_PERIOD_YEARS`.
-4. Pēc pirmās izvietošanas palaid seed datus vienreiz caur Render "Shell" (`npm run seed`) — vai ievadi reālos Ventspils datus caur `/admin` saskarni.
+3. Izveidojiet shēmu un sākuma datus:
 
-## 4. Nākamie soļi (sk. arī dizaina dokumentu)
+```bash
+npm run db:setup
+```
 
-- SSO/Entra ID integrācija (šobrīd — e-pasts/parole).
-- CSV lietotāju masveida imports.
-- Kursu novērtējuma/atsauksmju modulis.
-- Lēmumi par atklātajiem jautājumiem — sk. sākotnējā dizaina dokumenta 12. sadaļu "Kas vēl jāizdiskutē ar kolēģiem".
+To pašu var izdarīt Neon SQL Editor, secīgi izpildot [database/schema.sql](database/schema.sql) un [database/seed.sql](database/seed.sql).
+
+Savienojums tiek veidots tikai servera pusē ar `@neondatabase/serverless`; `DATABASE_URL` nedrīkst izmantot `NEXT_PUBLIC_` prefiksu. Pieslēgumu var pārbaudīt adresē `/api/health/database`. Lietotāju autorizācija un lomu pārbaude jāveic servera darbībās/API, nevis klienta komponentos.
+
+## Konfliktu loģika
+
+`detectSessionConflicts(newSession, existingSessions)` atrod norises, kurām:
+
+```text
+new.start < existing.end AND new.end > existing.start
+```
+
+Augsta prioritāte: viens vadītājs, kopīga mērķauditorija vai viena kursa moduļi. Vidēja: viena telpa. Klienta utilīta atrod konfliktus pirms saglabāšanas; SQL funkcija `find_session_conflicts` dod to pašu laika pārklāšanās pamatu servera pusē.
+
+## Kvalitātes pārbaude
+
+```bash
+npm run typecheck
+npm run build
+```
+
+## Izvietošana Vercel
+
+1. Pirms pirmās izvietošanas izveidojiet Neon shēmu ar `npm run db:setup` vai Neon SQL Editor.
+2. Publicējiet projektu Git repozitorijā un importējiet to Vercel.
+3. **Project Settings → Environment Variables** pievienojiet `DATABASE_URL` Production, Preview un Development vidēm.
+4. Atstājiet Vercel automātiski noteikto **Next.js** ietvaru. Build komanda ir `npm run build`, output direktoriju nav jānorāda.
+5. Izvietojiet projektu un pārbaudiet `https://JŪSU-DOMĒNS/api/health/database`. Sagaidāmā atbilde satur `"ok": true` un `"schema_ready": true`.
+
+Projektam vajadzīgs Node.js 20.9 vai jaunāks. `.env.local` un Neon parole ir izslēgti no Git; tos nedrīkst commitot.
+
+## Struktūra
+
+```text
+app/                  App Router lapas
+components/           izkārtojums, UI un domēna komponenti
+lib/                  demo dati, Neon klients, aprēķini, konflikti
+types/                TypeScript domēna tipi
+database/schema.sql   Neon/PostgreSQL shēma
+database/seed.sql     atsauces un kursu sākuma dati
+```
+
+Iepriekšējā Express/Prisma prototipa faili mapēs `src/` un `prisma/` ir saglabāti kā vēsturisks references materiāls, bet netiek iekļauti Next.js būvē.

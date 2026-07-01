@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* { border-color: theme("colors.border"); }
+html { background: #f4f6f8; }
+body { color: #17212b; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; }
+::selection { background: #dbeaf5; color: #113e6a; }
+@layer utilities {
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+}

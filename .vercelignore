@@ -1,0 +1,9 @@
+# Historical Express/Prisma prototype is not part of the Next.js application.
+src/
+prisma/
+
+# Local-only artifacts.
+*.log
+.env
+.env.local
+.env.*.local
