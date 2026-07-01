@@ -1,0 +1,19 @@
+<h1>Stundu uzskaite / normas izpilde</h1>
+<p class="muted">Norma: <%= normHours %> h / <%= normPeriodYears %> gadu ciklā (konfigurējams .env failā).</p>
+
+<table class="table">
+  <thead>
+    <tr><th>Pedagogs</th><th>Iestāde</th><th>Uzkrātās stundas</th><th>Atlikums</th><th>Statuss</th></tr>
+  </thead>
+  <tbody>
+    <% rows.forEach(function(r) { %>
+      <tr>
+        <td><%= r.name %></td>
+        <td><%= r.institutionName || '—' %></td>
+        <td><%= r.totalHours %></td>
+        <td><%= r.remaining %></td>
+        <td><span class="status status-<%= r.status === 'IZPILDĪTS' ? 'approved' : (r.status === 'DAĻĒJI' ? 'submitted' : 'rejected') %>"><%= r.status %></span></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

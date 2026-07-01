@@ -1,0 +1,23 @@
+<h1><%= module ? 'Redigēt moduli' : 'Jauns modulis' %></h1>
+
+<form method="POST" action="<%= module ? '/admin/modules/' + module.id : '/admin/modules' %>" class="form">
+  <label>Nosaukums
+    <input type="text" name="name" required value="<%= module ? module.name : '' %>">
+  </label>
+  <label>Stundu skaits
+    <input type="number" name="hours" min="1" required value="<%= module ? module.hours : '' %>">
+  </label>
+  <label class="checkbox-label">
+    <input type="checkbox" name="standaloneAllowed" <%= module && module.standaloneAllowed ? 'checked' : '' %>>
+    Var apmeklēt atsevišķi (bez pilna kursa)
+  </label>
+  <label>Priekšnosacījums (modulis, kas jāapgūst vispirms)
+    <select name="prerequisiteId">
+      <option value="">— nav —</option>
+      <% modules.forEach(function(m) { %>
+        <option value="<%= m.id %>" <%= module && module.prerequisiteId === m.id ? 'selected' : '' %>><%= m.name %></option>
+      <% }) %>
+    </select>
+  </label>
+  <button type="submit" class="btn btn-primary">Saglabāt</button>
+</form>

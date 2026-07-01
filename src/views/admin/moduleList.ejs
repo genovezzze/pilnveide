@@ -1,0 +1,22 @@
+<%- include('../partials/flash') %>
+<div class="page-header">
+  <h1>Moduļu pārvaldība</h1>
+  <a href="/admin/modules/new" class="btn btn-primary">+ Jauns modulis</a>
+</div>
+
+<table class="table">
+  <thead>
+    <tr><th>Nosaukums</th><th>Stundas</th><th>Var atsevišķi</th><th>Pieder kursiem</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% modules.forEach(function(m) { %>
+      <tr>
+        <td><%= m.name %></td>
+        <td><%= m.hours %></td>
+        <td><%= m.standaloneAllowed ? 'Jā' : 'Nē' %></td>
+        <td><%= m.courses.map(function(cm) { return cm.course.name; }).join(', ') || '—' %></td>
+        <td><a href="/admin/modules/<%= m.id %>/edit">Redigēt</a></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

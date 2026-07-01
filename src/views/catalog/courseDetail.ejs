@@ -1,0 +1,50 @@
+<a href="/courses" class="back-link">← Atpakaļ uz katalogu</a>
+<%- include('../partials/flash') %>
+<h1><%= course.name %></h1>
+<p class="muted"><%= course.provider.name %> · <%= course.type %> · <%= course.totalHours %> h</p>
+<p><%= course.description || '' %></p>
+
+<p class="tags">
+  <% course.targetGroups.forEach(function(tg) { %><span class="tag"><%= tg.targetGroup.name %></span><% }) %>
+</p>
+
+<% if (course.modules.length) { %>
+  <h2>Moduļi</h2>
+  <ul>
+    <% course.modules.forEach(function(cm) { %>
+      <li><%= cm.module.name %> — <%= cm.module.hours %> h<% if (cm.module.standaloneAllowed) { %> <span class="badge badge-muted">var apmeklēt atsevišķi</span><% } %></li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<h2>Norises</h2>
+<% if (!course.sessions.length) { %>
+  <p class="empty-state">Šim kursam pašlaik nav plānotu norišu.</p>
+<% } %>
+<table class="table">
+  <thead>
+    <tr><th>Datums</th><th>Formāts</th><th>Vieta</th><th>Vadītājs</th><th>Vietas</th><th>Statuss</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% course.sessions.forEach(function(session) { %>
+      <% var remaining = sessionRemainingCapacity(session); %>
+      <tr>
+        <td><%= new Date(session.startAt).toLocaleString('lv-LV') %></td>
+        <td><%= session.format %></td>
+        <td><%= session.location || '—' %></td>
+        <td><%= session.instructor ? session.instructor.name : '—' %></td>
+        <td><%= remaining === null ? 'nav limita' : remaining + ' / ' + session.capacity %></td>
+        <td><%= session.status %></td>
+        <td>
+          <% if (session.status === 'PLANNED' || session.status === 'CONFIRMED') { %>
+            <form method="POST" action="/registrations">
+              <input type="hidden" name="sessionId" value="<%= session.id %>">
+              <input type="hidden" name="returnTo" value="/courses/<%= course.id %>">
+              <button type="submit" class="btn btn-primary btn-small">Pieteikties</button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

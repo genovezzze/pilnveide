@@ -1,0 +1,19 @@
+<div class="card card-narrow">
+  <h1>Pieslēgšanās</h1>
+  <%- include('../partials/flash') %>
+  <form method="POST" action="/login" class="form">
+    <label>E-pasts
+      <input type="email" name="email" required autofocus>
+    </label>
+    <label>Parole
+      <input type="password" name="password" required>
+    </label>
+    <button type="submit" class="btn btn-primary">Ieiet</button>
+  </form>
+  <p class="hint">Demo pieteikšanās (parole visiem: <code>Parole123</code>):</p>
+  <ul class="hint-list">
+    <li>Administrators — admin@ventspils.lv</li>
+    <li>Kursu vadītājs — sandra.ozola@metodcentrs.lv</li>
+    <li>Pedagogs — baiba.vitola@izglitiba.ventspils.lv</li>
+  </ul>
+</div>

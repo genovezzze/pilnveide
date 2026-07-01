@@ -1,0 +1,29 @@
+<h1>Mani pieteikumi</h1>
+<%- include('../partials/flash') %>
+
+<% if (!registrations.length) { %>
+  <p class="empty-state">Jums pašlaik nav pieteikumu. <a href="/courses">Pārlūkot katalogu →</a></p>
+<% } %>
+
+<table class="table">
+  <thead>
+    <tr><th>Kurss / modulis</th><th>Datums</th><th>Statuss</th><th>Apmeklējums</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% registrations.forEach(function(r) { %>
+      <tr>
+        <td><%= r.session.course ? r.session.course.name : (r.session.module ? r.session.module.name : '—') %></td>
+        <td><%= new Date(r.session.startAt).toLocaleString('lv-LV') %></td>
+        <td><span class="status status-<%= r.status.toLowerCase() %>"><%= r.status %></span></td>
+        <td><%= r.attended || '—' %></td>
+        <td>
+          <% if (['SUBMITTED', 'APPROVED', 'WAITLISTED'].includes(r.status)) { %>
+            <form method="POST" action="/registrations/<%= r.id %>/cancel">
+              <button type="submit" class="btn btn-link">Atteikties</button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

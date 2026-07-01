@@ -1,0 +1,96 @@
+<h1><%= course ? 'Redigēt kursu' : 'Jauns kurss' %></h1>
+
+<form method="POST" action="<%= course ? '/admin/courses/' + course.id : '/admin/courses' %>" class="form form-wide">
+  <label>Nosaukums
+    <input type="text" name="name" required value="<%= course ? course.name : '' %>">
+  </label>
+
+  <label>Veids
+    <select name="type" required>
+      <% ['FULL_COURSE','MINIMUM','STANDALONE','MODULAR'].forEach(function(t) { %>
+        <option value="<%= t %>" <%= course && course.type === t ? 'selected' : '' %>><%= t %></option>
+      <% }) %>
+    </select>
+  </label>
+
+  <label>Kopējais stundu skaits
+    <input type="number" name="totalHours" min="1" required value="<%= course ? course.totalHours : '' %>">
+  </label>
+
+  <label>Apraksts
+    <textarea name="description"><%= course ? (course.description || '') : '' %></textarea>
+  </label>
+
+  <label>Nodrošinātājs
+    <select name="providerId" required>
+      <% lookups.providers.forEach(function(p) { %>
+        <option value="<%= p.id %>" <%= course && course.providerId === p.id ? 'selected' : '' %>><%= p.name %> (<%= p.type %>)</option>
+      <% }) %>
+    </select>
+  </label>
+
+  <label>Vietu limits (kopējais, informatīvi)
+    <input type="number" name="totalCapacity" min="1" value="<%= course && course.totalCapacity ? course.totalCapacity : '' %>">
+  </label>
+
+  <label class="checkbox-label">
+    <input type="checkbox" name="requiresApproval" <%= course && course.requiresApproval ? 'checked' : '' %>>
+    Nepieciešams apstiprinājums pieteikumiem
+  </label>
+
+  <label>Izdotais dokuments (piem., "Apliecība par 48h")
+    <input type="text" name="certificateText" value="<%= course ? (course.certificateText || '') : '' %>">
+  </label>
+
+  <fieldset>
+    <legend>Mērķauditorijas</legend>
+    <% lookups.targetGroups.forEach(function(tg) { %>
+      <label class="checkbox-label">
+        <input type="checkbox" name="targetGroupIds" value="<%= tg.id %>" <%= selected.targetGroupIds && selected.targetGroupIds.includes(tg.id) ? 'checked' : '' %>>
+        <%= tg.name %>
+      </label>
+    <% }) %>
+  </fieldset>
+
+  <fieldset>
+    <legend>Priekšmeti / jomas</legend>
+    <% lookups.subjects.forEach(function(s) { %>
+      <label class="checkbox-label">
+        <input type="checkbox" name="subjectIds" value="<%= s.id %>" <%= selected.subjectIds && selected.subjectIds.includes(s.id) ? 'checked' : '' %>>
+        <%= s.name %>
+      </label>
+    <% }) %>
+  </fieldset>
+
+  <fieldset>
+    <legend>Izglītības posmi</legend>
+    <% lookups.educationStages.forEach(function(es) { %>
+      <label class="checkbox-label">
+        <input type="checkbox" name="educationStageIds" value="<%= es.id %>" <%= selected.educationStageIds && selected.educationStageIds.includes(es.id) ? 'checked' : '' %>>
+        <%= es.name %>
+      </label>
+    <% }) %>
+  </fieldset>
+
+  <fieldset>
+    <legend>Moduļi (var kombinēt arī no citiem kursiem)</legend>
+    <% lookups.modules.forEach(function(m) { %>
+      <label class="checkbox-label">
+        <input type="checkbox" name="moduleIds" value="<%= m.id %>" <%= selected.moduleIds && selected.moduleIds.includes(m.id) ? 'checked' : '' %>>
+        <%= m.name %> (<%= m.hours %> h)
+      </label>
+    <% }) %>
+  </fieldset>
+
+  <fieldset>
+    <legend>Kursu vadītāji</legend>
+    <% lookups.instructors.forEach(function(i) { %>
+      <label class="checkbox-label">
+        <input type="checkbox" name="instructorIds" value="<%= i.id %>" <%= selected.instructorIds && selected.instructorIds.includes(i.id) ? 'checked' : '' %>>
+        <%= i.name %>
+      </label>
+    <% }) %>
+  </fieldset>
+
+  <button type="submit" class="btn btn-primary"><%= course ? 'Saglabāt' : 'Izveidot melnrakstu' %></button>
+</form>

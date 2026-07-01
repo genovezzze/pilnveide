@@ -1,0 +1,296 @@
+datasource db {
+  provider = "sqlite" // izvietošanai maini uz "postgresql" — sk. README
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum CourseType {
+  FULL_COURSE
+  MINIMUM
+  STANDALONE
+  MODULAR
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  FINISHED
+  CANCELLED
+}
+
+enum ProviderType {
+  INTERNAL
+  EXTERNAL
+}
+
+enum SessionFormat {
+  IN_PERSON
+  REMOTE
+  HYBRID
+}
+
+enum SessionStatus {
+  PLANNED
+  CONFIRMED
+  FINISHED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  SUBMITTED
+  APPROVED
+  WAITLISTED
+  REJECTED
+  CANCELLED
+  INCOMPLETE
+}
+
+enum Attendance {
+  YES
+  NO
+  PARTIAL
+}
+
+enum InstitutionType {
+  SCHOOL
+  PRESCHOOL
+  INTEREST_ED
+}
+
+enum RoleName {
+  PEDAGOGS
+  ADMINISTRATORS
+  KURSU_VADITAJS
+}
+
+model Role {
+  id    Int        @id @default(autoincrement())
+  name  RoleName   @unique
+  users UserRole[]
+}
+
+model TargetGroup {
+  id       Int                   @id @default(autoincrement())
+  name     String                @unique
+  courses  CourseTargetGroup[]
+  sessions SessionTargetGroup[]
+}
+
+model Subject {
+  id      Int             @id @default(autoincrement())
+  name    String          @unique
+  courses CourseSubject[]
+  users   UserSubject[]
+}
+
+model EducationStage {
+  id      Int                    @id @default(autoincrement())
+  name    String                 @unique
+  courses CourseEducationStage[]
+  users   UserEducationStage[]
+}
+
+model Institution {
+  id      Int             @id @default(autoincrement())
+  name    String
+  type    InstitutionType
+  contact String?
+  users   User[]
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  position      String?
+  institutionId Int?
+  institution   Institution? @relation(fields: [institutionId], references: [id])
+  createdAt     DateTime @default(now())
+
+  roles           UserRole[]
+  subjects        UserSubject[]
+  educationStages UserEducationStage[]
+
+  registrations         Registration[] @relation("RegistrantUser")
+  approvedRegistrations Registration[] @relation("ApproverUser")
+  instructedCourses     CourseInstructor[]
+  instructedSessions    Session[]      @relation("SessionInstructor")
+}
+
+model UserRole {
+  userId Int
+  roleId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model UserSubject {
+  userId    Int
+  subjectId Int
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([userId, subjectId])
+}
+
+model UserEducationStage {
+  userId           Int
+  educationStageId Int
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  educationStage   EducationStage @relation(fields: [educationStageId], references: [id], onDelete: Cascade)
+
+  @@id([userId, educationStageId])
+}
+
+model Provider {
+  id      Int          @id @default(autoincrement())
+  name    String
+  type    ProviderType
+  contact String?
+  courses Course[]
+}
+
+model Course {
+  id               Int          @id @default(autoincrement())
+  name             String
+  type             CourseType
+  totalHours       Int
+  description      String?
+  providerId       Int
+  provider         Provider     @relation(fields: [providerId], references: [id])
+  status           CourseStatus @default(DRAFT)
+  totalCapacity    Int?
+  requiresApproval Boolean      @default(false)
+  certificateText  String?
+  createdAt        DateTime     @default(now())
+  publishedAt      DateTime?
+
+  targetGroups    CourseTargetGroup[]
+  subjects        CourseSubject[]
+  educationStages CourseEducationStage[]
+  instructors     CourseInstructor[]
+  modules         CourseModule[]
+  sessions        Session[]
+  registrations   Registration[]
+}
+
+model Module {
+  id                Int    @id @default(autoincrement())
+  name              String
+  hours             Int
+  standaloneAllowed Boolean @default(false)
+  prerequisiteId    Int?
+  prerequisite      Module? @relation("ModulePrerequisite", fields: [prerequisiteId], references: [id])
+  dependents        Module[] @relation("ModulePrerequisite")
+
+  courses       CourseModule[]
+  sessions      Session[]
+  registrations Registration[]
+}
+
+model CourseModule {
+  courseId Int
+  moduleId Int
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, moduleId])
+}
+
+model CourseTargetGroup {
+  courseId      Int
+  targetGroupId Int
+  course        Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  targetGroup   TargetGroup @relation(fields: [targetGroupId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, targetGroupId])
+}
+
+model CourseSubject {
+  courseId  Int
+  subjectId Int
+  course    Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, subjectId])
+}
+
+model CourseEducationStage {
+  courseId         Int
+  educationStageId Int
+  course           Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  educationStage   EducationStage @relation(fields: [educationStageId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, educationStageId])
+}
+
+model CourseInstructor {
+  courseId Int
+  userId   Int
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, userId])
+}
+
+// Norise pieder KATRAM VIENAM: kursam VAI modulim (nekad abiem, nekad nevienam) —
+// šo nosacījumu Prisma/SQLite līmenī izteikt nevar, tas tiek pārbaudīts servisa slānī.
+model Session {
+  id           Int           @id @default(autoincrement())
+  courseId     Int?
+  moduleId     Int?
+  course       Course?       @relation(fields: [courseId], references: [id])
+  module       Module?       @relation(fields: [moduleId], references: [id])
+  startAt      DateTime
+  endAt        DateTime
+  format       SessionFormat
+  location     String?
+  instructorId Int?
+  instructor   User?         @relation("SessionInstructor", fields: [instructorId], references: [id])
+  capacity     Int?
+  status       SessionStatus @default(PLANNED)
+
+  targetGroups  SessionTargetGroup[]
+  registrations Registration[]
+
+  @@index([startAt, endAt])
+}
+
+model SessionTargetGroup {
+  sessionId     Int
+  targetGroupId Int
+  session       Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  targetGroup   TargetGroup @relation(fields: [targetGroupId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, targetGroupId])
+}
+
+// courseId/moduleId šeit ir denormalizēta kopija no session.courseId/moduleId —
+// to vienmēr uzstāda registrationService, nekad neienāk tieši no lietotāja.
+model Registration {
+  id           Int                @id @default(autoincrement())
+  userId       Int
+  user         User               @relation("RegistrantUser", fields: [userId], references: [id])
+  sessionId    Int
+  session      Session            @relation(fields: [sessionId], references: [id])
+  courseId     Int?
+  course       Course?            @relation(fields: [courseId], references: [id])
+  moduleId     Int?
+  module       Module?            @relation(fields: [moduleId], references: [id])
+  registeredAt DateTime           @default(now())
+  status       RegistrationStatus @default(SUBMITTED)
+  approverId   Int?
+  approver     User?              @relation("ApproverUser", fields: [approverId], references: [id])
+  attended     Attendance?
+  notes        String?
+
+  @@index([userId])
+  @@index([sessionId])
+}

@@ -1,0 +1,19 @@
+<h1>Pieprasījuma analīze</h1>
+<p class="muted">Aizpildes līmenis un rindā gaidošo skaits katrai norisei — palīdz lemt par nākamā perioda piedāvājumu.</p>
+
+<table class="table">
+  <thead>
+    <tr><th>Kurss / modulis</th><th>Datums</th><th>Aizpildīts / limits</th><th>Aizpildes %</th><th>Rindā gaida</th></tr>
+  </thead>
+  <tbody>
+    <% rows.forEach(function(r) { %>
+      <tr>
+        <td><%= r.name %></td>
+        <td><%= new Date(r.startAt).toLocaleString('lv-LV') %></td>
+        <td><%= r.capacity ? (r.held + ' / ' + r.capacity) : r.held %></td>
+        <td><%= r.fillRate !== null ? r.fillRate + '%' : '—' %></td>
+        <td><%= r.waitlisted %></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

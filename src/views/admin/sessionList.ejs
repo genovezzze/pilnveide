@@ -1,0 +1,28 @@
+<%- include('../partials/flash') %>
+<div class="page-header">
+  <h1>Norišu pārvaldība</h1>
+  <a href="/admin/sessions/new" class="btn btn-primary">+ Jauna norise</a>
+</div>
+
+<table class="table">
+  <thead>
+    <tr><th>Kurss / modulis</th><th>Datums</th><th>Formāts</th><th>Vadītājs</th><th>Vietas</th><th>Statuss</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% sessions.forEach(function(s) { %>
+      <% var remaining = sessionRemainingCapacity(s); %>
+      <tr>
+        <td><%= s.course ? s.course.name : (s.module ? s.module.name : '—') %></td>
+        <td><%= new Date(s.startAt).toLocaleString('lv-LV') %></td>
+        <td><%= s.format %></td>
+        <td><%= s.instructor ? s.instructor.name : '—' %></td>
+        <td><%= remaining === null ? 'nav limita' : remaining + ' / ' + s.capacity %></td>
+        <td><span class="status status-<%= s.status.toLowerCase() %>"><%= s.status %></span></td>
+        <td class="row-actions">
+          <a href="/admin/sessions/<%= s.id %>">Skatīt</a>
+          <a href="/admin/sessions/<%= s.id %>/edit">Redigēt</a>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

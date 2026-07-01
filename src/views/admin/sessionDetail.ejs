@@ -1,0 +1,54 @@
+<a href="/admin/sessions" class="back-link">← Atpakaļ uz norisēm</a>
+<%- include('../partials/flash') %>
+<h1><%= session.course ? session.course.name : (session.module ? session.module.name : 'Norise') %></h1>
+<p class="muted">
+  <%= new Date(session.startAt).toLocaleString('lv-LV') %> – <%= new Date(session.endAt).toLocaleString('lv-LV') %>
+  · <%= session.format %> · <%= session.location || '—' %> · Vadītājs: <%= session.instructor ? session.instructor.name : '—' %>
+</p>
+<p class="tags">
+  <% session.targetGroups.forEach(function(tg) { %><span class="tag"><%= tg.targetGroup.name %></span><% }) %>
+</p>
+
+<div class="row-actions">
+  <a href="/admin/sessions/<%= session.id %>/edit" class="btn btn-secondary">Redigēt</a>
+  <% if (session.status !== 'CANCELLED') { %>
+    <form method="POST" action="/admin/sessions/<%= session.id %>/cancel"><button type="submit" class="btn btn-link">Atcelt norisi</button></form>
+  <% } %>
+</div>
+
+<% if (conflicts.length) { %>
+  <div class="conflict-warning">
+    <strong>Brīdinājums — konstatēta pārklāšanās:</strong>
+    <ul>
+      <% conflicts.forEach(function(c) { %>
+        <li><%= c.name %> (<%= new Date(c.startAt).toLocaleString('lv-LV') %> – <%= new Date(c.endAt).toLocaleString('lv-LV') %>) — kopīgas mērķgrupas: <%= c.sharedGroupNames.join(', ') %></li>
+      <% }) %>
+    </ul>
+  </div>
+<% } %>
+
+<h2>Dalībnieki</h2>
+<table class="table">
+  <thead>
+    <tr><th>Pedagogs</th><th>Iestāde</th><th>Statuss</th><th>Apmeklējums</th></tr>
+  </thead>
+  <tbody>
+    <% session.registrations.forEach(function(r) { %>
+      <tr>
+        <td><%= r.user.name %></td>
+        <td><%= r.user.institution ? r.user.institution.name : '—' %></td>
+        <td><span class="status status-<%= r.status.toLowerCase() %>"><%= r.status %></span></td>
+        <td>
+          <form method="POST" action="/admin/sessions/<%= session.id %>/registrations/<%= r.id %>/attendance" class="inline-form">
+            <select name="attended" onchange="this.form.submit()">
+              <option value="">—</option>
+              <option value="YES" <%= r.attended === 'YES' ? 'selected' : '' %>>Jā</option>
+              <option value="PARTIAL" <%= r.attended === 'PARTIAL' ? 'selected' : '' %>>Daļēji</option>
+              <option value="NO" <%= r.attended === 'NO' ? 'selected' : '' %>>Nē</option>
+            </select>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

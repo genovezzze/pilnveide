@@ -1,0 +1,32 @@
+<%- include('../partials/flash') %>
+<div class="page-header">
+  <h1>Kursu pārvaldība</h1>
+  <a href="/admin/courses/new" class="btn btn-primary">+ Jauns kurss</a>
+</div>
+
+<table class="table">
+  <thead>
+    <tr><th>Nosaukums</th><th>Veids</th><th>Nodrošinātājs</th><th>Statuss</th><th>Norises</th><th>Pieteikumi</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% courses.forEach(function(c) { %>
+      <tr>
+        <td><%= c.name %></td>
+        <td><%= c.type %></td>
+        <td><%= c.provider.name %></td>
+        <td><span class="status status-<%= c.status.toLowerCase() %>"><%= c.status %></span></td>
+        <td><%= c.sessions.length %></td>
+        <td><%= c.sessions.reduce(function(sum, s) { return sum + s.registrations.length; }, 0) %></td>
+        <td class="row-actions">
+          <a href="/admin/courses/<%= c.id %>/edit">Redigēt</a>
+          <% if (c.status === 'DRAFT') { %>
+            <form method="POST" action="/admin/courses/<%= c.id %>/publish"><button type="submit" class="btn btn-link">Publicēt</button></form>
+          <% } %>
+          <% if (c.status === 'PUBLISHED') { %>
+            <form method="POST" action="/admin/courses/<%= c.id %>/close"><button type="submit" class="btn btn-link">Aizvērt</button></form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

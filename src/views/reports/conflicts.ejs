@@ -1,0 +1,21 @@
+<h1>Konfliktu / pārklāšanās analīze</h1>
+<p class="muted">Norises, kas laika ziņā pārklājas UN dalās kopīgā mērķauditorijā.</p>
+
+<% if (!rows.length) { %>
+  <p class="empty-state">Nav konstatētu konfliktu.</p>
+<% } %>
+
+<table class="table">
+  <thead>
+    <tr><th>Norise A</th><th>Norise B</th><th>Kopīgās mērķgrupas</th></tr>
+  </thead>
+  <tbody>
+    <% rows.forEach(function(c) { %>
+      <tr>
+        <td><%= c.a.name %><br><span class="muted"><%= new Date(c.a.startAt).toLocaleString('lv-LV') %> (<%= c.a.providerName || '—' %>)</span></td>
+        <td><%= c.b.name %><br><span class="muted"><%= new Date(c.b.startAt).toLocaleString('lv-LV') %> (<%= c.b.providerName || '—' %>)</span></td>
+        <td><%= c.sharedGroupNames.join(', ') %></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

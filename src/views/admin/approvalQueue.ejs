@@ -1,0 +1,26 @@
+<h1>Apstiprināšanas rinda</h1>
+<%- include('../partials/flash') %>
+
+<% if (!queue.length) { %>
+  <p class="empty-state">Nav pieteikumu, kas gaida apstiprinājumu.</p>
+<% } %>
+
+<table class="table">
+  <thead>
+    <tr><th>Pedagogs</th><th>Iestāde</th><th>Kurss / modulis</th><th>Pieteikuma datums</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% queue.forEach(function(r) { %>
+      <tr>
+        <td><%= r.user.name %></td>
+        <td><%= r.user.institution ? r.user.institution.name : '—' %></td>
+        <td><%= r.session.course ? r.session.course.name : (r.session.module ? r.session.module.name : '—') %></td>
+        <td><%= new Date(r.registeredAt).toLocaleString('lv-LV') %></td>
+        <td class="row-actions">
+          <form method="POST" action="/admin/approvals/<%= r.id %>/approve"><button type="submit" class="btn btn-primary btn-small">Apstiprināt</button></form>
+          <form method="POST" action="/admin/approvals/<%= r.id %>/reject"><button type="submit" class="btn btn-link">Noraidīt</button></form>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

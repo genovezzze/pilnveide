@@ -1,0 +1,19 @@
+<h1>Iestādes pārskats: <%= institution.name %></h1>
+<p class="muted">Norma: <%= normHours %> h.</p>
+
+<table class="table">
+  <thead>
+    <tr><th>Pedagogs</th><th>Uzkrātās stundas</th><th>Atlikums</th><th>Statuss</th><th>Aktīvie kursi</th></tr>
+  </thead>
+  <tbody>
+    <% rows.forEach(function(r) { %>
+      <tr>
+        <td><%= r.name %></td>
+        <td><%= r.totalHours %></td>
+        <td><%= r.remaining %></td>
+        <td><span class="status status-<%= r.status === 'IZPILDĪTS' ? 'approved' : (r.status === 'DAĻĒJI' ? 'submitted' : 'rejected') %>"><%= r.status %></span></td>
+        <td><%= r.activeCourses.join(', ') || '—' %></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

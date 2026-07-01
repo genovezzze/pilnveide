@@ -1,0 +1,56 @@
+<h1>Kursu katalogs</h1>
+
+<form method="GET" action="/courses" class="filter-bar">
+  <input type="text" name="q" placeholder="Meklēt pēc nosaukuma…" value="<%= query.q || '' %>">
+  <select name="subjectId">
+    <option value="">Visi priekšmeti</option>
+    <% lookups.subjects.forEach(function(s) { %>
+      <option value="<%= s.id %>" <%= String(query.subjectId) === String(s.id) ? 'selected' : '' %>><%= s.name %></option>
+    <% }) %>
+  </select>
+  <select name="targetGroupId">
+    <option value="">Visas mērķauditorijas</option>
+    <% lookups.targetGroups.forEach(function(tg) { %>
+      <option value="<%= tg.id %>" <%= String(query.targetGroupId) === String(tg.id) ? 'selected' : '' %>><%= tg.name %></option>
+    <% }) %>
+  </select>
+  <select name="educationStageId">
+    <option value="">Visi posmi</option>
+    <% lookups.educationStages.forEach(function(es) { %>
+      <option value="<%= es.id %>" <%= String(query.educationStageId) === String(es.id) ? 'selected' : '' %>><%= es.name %></option>
+    <% }) %>
+  </select>
+  <select name="providerId">
+    <option value="">Visi nodrošinātāji</option>
+    <% lookups.providers.forEach(function(p) { %>
+      <option value="<%= p.id %>" <%= String(query.providerId) === String(p.id) ? 'selected' : '' %>><%= p.name %></option>
+    <% }) %>
+  </select>
+  <button type="submit" class="btn btn-secondary">Filtrēt</button>
+  <a href="/courses" class="btn btn-link">Notīrīt</a>
+</form>
+
+<div class="course-grid">
+  <% if (!courses.length) { %>
+    <p class="empty-state">Neviens kurss neatbilst izvēlētajiem filtriem.</p>
+  <% } %>
+  <% courses.forEach(function(course) { %>
+    <div class="card course-card">
+      <div class="badge-row">
+        <span class="badge"><%= course.type %></span>
+        <span class="badge badge-muted"><%= course.totalHours %> h</span>
+      </div>
+      <h2><a href="/courses/<%= course.id %>"><%= course.name %></a></h2>
+      <p class="muted"><%= course.provider.name %></p>
+      <p><%= course.description || '' %></p>
+      <p class="tags">
+        <% course.targetGroups.forEach(function(tg) { %><span class="tag"><%= tg.targetGroup.name %></span><% }) %>
+      </p>
+      <p class="muted">
+        Tuvākās norises: <%= course.sessions.length %>
+        <% if (course.sessions[0]) { %> · nākamā <%= new Date(course.sessions[0].startAt).toLocaleDateString('lv-LV') %><% } %>
+      </p>
+      <a href="/courses/<%= course.id %>" class="btn btn-primary">Skatīt / pieteikties</a>
+    </div>
+  <% }) %>
+</div>

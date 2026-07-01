@@ -1,0 +1,41 @@
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="/">Ventspils pedagogu pilnveide</a>
+    <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+      <nav class="nav-links">
+        <a href="/courses">Katalogs</a>
+        <a href="/my/registrations">Mani pieteikumi</a>
+        <a href="/my/dashboard">Mana ceļa karte</a>
+        <% if (currentUser.roleNames.includes('ADMINISTRATORS') || currentUser.roleNames.includes('KURSU_VADITAJS')) { %>
+          <span class="nav-sep">|</span>
+          <a href="/admin/courses">Kursi</a>
+          <a href="/admin/modules">Moduļi</a>
+          <a href="/admin/sessions">Norises</a>
+          <a href="/admin/approvals">Apstiprinājumi</a>
+          <div class="dropdown">
+            <span class="dropdown-label">Pārskati ▾</span>
+            <div class="dropdown-menu">
+              <a href="/reports/by-course">Pa kursiem</a>
+              <a href="/reports/by-teacher">Pa pedagogiem</a>
+              <a href="/reports/by-school">Pa iestādēm</a>
+              <a href="/reports/by-subject">Pa priekšmetiem</a>
+              <a href="/reports/by-stage">Pa izglītības posmiem</a>
+              <a href="/reports/by-month">Pa mēnešiem</a>
+              <a href="/reports/by-date">Pa datumiem</a>
+              <a href="/reports/by-instructor">Pa kursu vadītājiem</a>
+              <a href="/reports/conflicts">Konfliktu analīze</a>
+              <a href="/reports/workload">Noslodze</a>
+              <a href="/reports/hour-quota">Stundu uzskaite</a>
+              <a href="/reports/demand">Pieprasījuma analīze</a>
+              <a href="/reports/providers">Nodrošinātāju salīdzinājums</a>
+            </div>
+          </div>
+        <% } %>
+      </nav>
+      <div class="nav-user">
+        <span><%= currentUser.name %></span>
+        <form method="POST" action="/logout"><button type="submit" class="link-button">Izrakstīties</button></form>
+      </div>
+    <% } %>
+  </div>
+</header>

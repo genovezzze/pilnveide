@@ -1,0 +1,71 @@
+<h1><%= session ? 'Redigēt norisi' : 'Jauna norise' %></h1>
+
+<form method="POST" action="<%= session ? '/admin/sessions/' + session.id : '/admin/sessions' %>" class="form form-wide" id="session-form">
+  <p class="hint">Norise pieder VAI kursam, VAI modulim — izvēlieties tikai vienu no divām izvēlnēm.</p>
+
+  <label>Kurss
+    <select name="courseId" id="courseId">
+      <option value="">— nav —</option>
+      <% courses.forEach(function(c) { %>
+        <option value="<%= c.id %>" <%= session && session.courseId === c.id ? 'selected' : '' %>><%= c.name %></option>
+      <% }) %>
+    </select>
+  </label>
+
+  <label>Modulis (ja norise ir atsevišķam modulim, ne kursam)
+    <select name="moduleId" id="moduleId">
+      <option value="">— nav —</option>
+      <% lookups.modules.forEach(function(m) { %>
+        <option value="<%= m.id %>" <%= session && session.moduleId === m.id ? 'selected' : '' %>><%= m.name %></option>
+      <% }) %>
+    </select>
+  </label>
+
+  <label>Sākums
+    <input type="datetime-local" name="startAt" id="startAt" required value="<%= session ? new Date(session.startAt).toISOString().slice(0,16) : '' %>">
+  </label>
+  <label>Beigas
+    <input type="datetime-local" name="endAt" id="endAt" required value="<%= session ? new Date(session.endAt).toISOString().slice(0,16) : '' %>">
+  </label>
+
+  <label>Formāts
+    <select name="format" required>
+      <% ['IN_PERSON','REMOTE','HYBRID'].forEach(function(f) { %>
+        <option value="<%= f %>" <%= session && session.format === f ? 'selected' : '' %>><%= f %></option>
+      <% }) %>
+    </select>
+  </label>
+
+  <label>Vieta / saite
+    <input type="text" name="location" value="<%= session ? (session.location || '') : '' %>">
+  </label>
+
+  <label>Kursa vadītājs
+    <select name="instructorId">
+      <option value="">— nav —</option>
+      <% lookups.instructors.forEach(function(i) { %>
+        <option value="<%= i.id %>" <%= session && session.instructorId === i.id ? 'selected' : '' %>><%= i.name %></option>
+      <% }) %>
+    </select>
+  </label>
+
+  <label>Vietu limits
+    <input type="number" name="capacity" min="1" value="<%= session && session.capacity ? session.capacity : '' %>">
+  </label>
+
+  <fieldset id="targetGroups-fieldset">
+    <legend>Mērķauditorijas (pārklāšanās pārbaudei)</legend>
+    <% lookups.targetGroups.forEach(function(tg) { %>
+      <label class="checkbox-label">
+        <input type="checkbox" name="targetGroupIds" value="<%= tg.id %>" <%= selected.targetGroupIds && selected.targetGroupIds.includes(tg.id) ? 'checked' : '' %>>
+        <%= tg.name %>
+      </label>
+    <% }) %>
+  </fieldset>
+
+  <div id="conflict-warning" class="conflict-warning" style="display:none;"></div>
+
+  <button type="submit" class="btn btn-primary">Saglabāt</button>
+</form>
+
+<script src="/js/conflictCheck.js" data-exclude-session-id="<%= session ? session.id : '' %>"></script>

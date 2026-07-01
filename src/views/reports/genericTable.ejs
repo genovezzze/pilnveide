@@ -1,0 +1,20 @@
+<h1><%= title %></h1>
+
+<% if (!rows.length) { %>
+  <p class="empty-state">Nav datu, ko rādīt.</p>
+<% } %>
+
+<table class="table">
+  <thead>
+    <tr>
+      <% columns.forEach(function(col) { %><th><%= col.title %></th><% }) %>
+    </tr>
+  </thead>
+  <tbody>
+    <% rows.forEach(function(row) { %>
+      <tr>
+        <% columns.forEach(function(col) { %><td><%= row[col.key] !== undefined && row[col.key] !== null ? row[col.key] : '—' %></td><% }) %>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

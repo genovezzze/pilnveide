@@ -1,0 +1,31 @@
+<h1>Pārskats: pa konkrētiem datumiem</h1>
+
+<form method="GET" action="/reports/by-date" class="filter-bar">
+  <label>No <input type="date" name="from" value="<%= query.from || '' %>"></label>
+  <label>Līdz <input type="date" name="to" value="<%= query.to || '' %>"></label>
+  <button type="submit" class="btn btn-secondary">Filtrēt</button>
+</form>
+
+<% if (!rows.length) { %>
+  <p class="empty-state">Nav norišu izvēlētajā periodā.</p>
+<% } %>
+
+<table class="table">
+  <thead>
+    <tr><th>Datums</th><th>Kurss / modulis</th><th>Formāts</th><th>Vieta</th><th>Vadītājs</th><th>Nodrošinātājs</th><th>Vietas</th><th>Mērķgrupas</th></tr>
+  </thead>
+  <tbody>
+    <% rows.forEach(function(r) { %>
+      <tr>
+        <td><%= new Date(r.startAt).toLocaleString('lv-LV') %></td>
+        <td><%= r.name %></td>
+        <td><%= r.format %></td>
+        <td><%= r.location || '—' %></td>
+        <td><%= r.instructorName || '—' %></td>
+        <td><%= r.providerName || '—' %></td>
+        <td><%= r.capacity ? (r.registeredCount + ' / ' + r.capacity) : r.registeredCount %></td>
+        <td><%= r.targetGroupNames || '—' %></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

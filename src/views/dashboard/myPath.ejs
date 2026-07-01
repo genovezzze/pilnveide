@@ -1,0 +1,27 @@
+<h1>Mana pilnveides ceļa karte</h1>
+
+<div class="card card-narrow">
+  <p>Uzkrātās stundas: <strong><%= totalHours %></strong> / <%= normHours %> h (<%= normPeriodYears %> gadu ciklā)</p>
+  <div class="progress-bar">
+    <div class="progress-bar-fill" style="width: <%= Math.min(100, Math.round((totalHours / normHours) * 100)) %>%;"></div>
+  </div>
+</div>
+
+<h2>Pabeigtie un aktīvie pieteikumi</h2>
+<table class="table">
+  <thead>
+    <tr><th>Kurss / modulis</th><th>Datums</th><th>Statuss</th><th>Apmeklējums</th></tr>
+  </thead>
+  <tbody>
+    <% registrations.forEach(function(r) { %>
+      <tr>
+        <td><%= r.session.course ? r.session.course.name : (r.session.module ? r.session.module.name : '—') %></td>
+        <td><%= new Date(r.session.startAt).toLocaleString('lv-LV') %></td>
+        <td><span class="status status-<%= r.status.toLowerCase() %>"><%= r.status %></span></td>
+        <td><%= r.attended || '—' %></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+
+<p><a href="/courses" class="btn btn-primary">Pārlūkot katalogu →</a></p>
