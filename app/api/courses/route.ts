@@ -31,6 +31,8 @@ const courseSchema = z.object({
   sessions: z.array(z.unknown()).default([]),
   color: z.string().default("#2d72a8"),
 });
+const updateCourseSchema = courseSchema.extend({ id: z.string().uuid() });
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const courseTypes: Record<CourseType, string> = {
   "Pilnais kurss": "pilnais_kurss",
@@ -53,6 +55,95 @@ const statusesFromDb: Record<string, CourseStatus> = Object.fromEntries(
   Object.entries(statuses).map(([label, value]) => [value, label]),
 ) as Record<string, CourseStatus>;
 
+class InstructorNotRegisteredError extends Error {}
+
+async function ensureProviderAndInstructor(course: z.infer<typeof courseSchema>) {
+  const sql = getDb();
+  const [instructor] = await sql`
+    select instructor.id
+    from instructors instructor
+    join user_profiles profile on profile.id = instructor.user_profile_id
+    join user_profile_professional_roles profile_role on profile_role.user_id = profile.id
+    join professional_roles professional_role on professional_role.id = profile_role.professional_role_id
+    where instructor.full_name = ${course.instructor}
+      and profile.is_active = true
+      and professional_role.name = 'Kursu vadītājs'
+    order by instructor.id
+    limit 1
+  `;
+  if (!instructor) {
+    throw new InstructorNotRegisteredError("Izvēlieties aktīvu, sadaļā “Pedagogi” reģistrētu kursu vadītāju");
+  }
+  const [provider] = await sql`
+    insert into providers (name, provider_type)
+    values (${course.provider}, 'external')
+    on conflict (name) do update set name = excluded.name
+    returning id
+  `;
+  return { providerId: provider.id, instructorId: instructor.id };
+}
+
+async function replaceCourseClassifiers(courseId: string, course: z.infer<typeof courseSchema>) {
+  const sql = getDb();
+  await sql.transaction([
+    sql`delete from course_target_audiences where course_id = ${courseId}::uuid`,
+    sql`delete from course_education_stages where course_id = ${courseId}::uuid`,
+    sql`delete from course_subjects where course_id = ${courseId}::uuid`,
+    ...course.targetAudiences.map((name) => sql`
+      insert into course_target_audiences (course_id, target_audience_id)
+      select ${courseId}::uuid, id from target_audiences where name = ${name}
+    `),
+    ...course.educationStages.map((name) => sql`
+      insert into course_education_stages (course_id, education_stage_id)
+      select ${courseId}::uuid, id from education_stages where name = ${name}
+    `),
+    ...course.subjects.map((name) => sql`
+      insert into course_subjects (course_id, subject_id)
+      select ${courseId}::uuid, id from subjects where name = ${name}
+    `),
+  ]);
+}
+
+async function syncCourseModules(courseId: string, course: z.infer<typeof courseSchema>) {
+  const sql = getDb();
+  const keptIds: string[] = [];
+  for (const module of course.modules) {
+    const [existing] = uuidPattern.test(module.id)
+      ? await sql`select id from course_modules where id = ${module.id}::uuid and course_id = ${courseId}::uuid`
+      : [];
+    if (existing) {
+      await sql`
+        update course_modules set
+          title = ${module.title},
+          description = ${module.description},
+          hours = ${module.hours},
+          module_order = ${module.order},
+          can_be_combined = ${module.canBeCombined},
+          status = ${statuses[course.status]}::course_status
+        where id = ${existing.id}
+      `;
+      keptIds.push(String(existing.id));
+    } else {
+      const [created] = await sql`
+        insert into course_modules (
+          course_id, title, description, hours, module_order, can_be_combined, status
+        )
+        values (
+          ${courseId}::uuid, ${module.title}, ${module.description}, ${module.hours},
+          ${module.order}, ${module.canBeCombined}, ${statuses[course.status]}::course_status
+        )
+        returning id::text
+      `;
+      keptIds.push(String(created.id));
+    }
+  }
+  if (keptIds.length) {
+    await sql`delete from course_modules where course_id = ${courseId}::uuid and not (id = any(${keptIds}::uuid[]))`;
+  } else {
+    await sql`delete from course_modules where course_id = ${courseId}::uuid`;
+  }
+}
+
 export async function GET() {
   if (!isDatabaseConfigured) return NextResponse.json({ courses: [], mode: "demo" });
 
@@ -73,11 +164,17 @@ export async function GET() {
         c.capacity,
         (
           select count(*)::int from registrations r
-          where r.course_id = c.id and r.status not in ('rejected', 'cancelled')
+          where r.course_id = c.id
+            and r.module_id is null
+            and r.session_id is null
+            and r.status not in ('rejected', 'cancelled')
         ) as registered,
         (
           select count(*)::int from registrations r
-          where r.course_id = c.id and r.status in ('approved', 'completed')
+          where r.course_id = c.id
+            and r.module_id is null
+            and r.session_id is null
+            and r.status in ('approved', 'completed')
         ) as approved,
         coalesce((
           select json_agg(ta.name order by ta.name)
@@ -202,24 +299,7 @@ export async function POST(request: Request) {
   try {
     const course = parsed.data;
     const sql = getDb();
-    const [provider] = await sql`
-      insert into providers (name, provider_type)
-      values (${course.provider}, 'external')
-      on conflict (name) do update set name = excluded.name
-      returning id
-    `;
-    let [instructor] = await sql`
-      select id from instructors
-      where full_name = ${course.instructor} and provider_id = ${provider.id}
-      limit 1
-    `;
-    if (!instructor) {
-      [instructor] = await sql`
-        insert into instructors (full_name, provider_id)
-        values (${course.instructor}, ${provider.id})
-        returning id
-      `;
-    }
+    const { providerId, instructorId } = await ensureProviderAndInstructor(course);
     const [created] = await sql`
       insert into courses (
         title, description, course_type, total_hours, minimum_hours,
@@ -227,7 +307,7 @@ export async function POST(request: Request) {
       )
       values (
         ${course.title}, ${course.description}, ${courseTypes[course.type]}::course_type,
-        ${course.totalHours}, ${course.minimumHours}, ${provider.id}, ${instructor.id},
+        ${course.totalHours}, ${course.minimumHours}, ${providerId}, ${instructorId},
         ${statuses[course.status]}::course_status, ${course.approvalRequired}, ${course.capacity}
       )
       returning id::text
@@ -267,6 +347,78 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json(
       { message: error instanceof Error ? error.message : "Neizdevās saglabāt kursu" },
+      { status: error instanceof InstructorNotRegisteredError ? 409 : 500 },
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  if (!isDatabaseConfigured) {
+    return NextResponse.json({ message: "DATABASE_URL nav iestatīts" }, { status: 503 });
+  }
+  const parsed = updateCourseSchema.safeParse(await request.json());
+  if (!parsed.success) {
+    return NextResponse.json({ message: "Kursa dati nav derīgi", issues: parsed.error.flatten() }, { status: 400 });
+  }
+
+  try {
+    const course = parsed.data;
+    const sql = getDb();
+    const [existing] = await sql`select id from courses where id = ${course.id}::uuid`;
+    if (!existing) return NextResponse.json({ message: "Kurss nav atrasts" }, { status: 404 });
+    const { providerId, instructorId } = await ensureProviderAndInstructor(course);
+    await sql`
+      update courses set
+        title = ${course.title},
+        description = ${course.description},
+        course_type = ${courseTypes[course.type]}::course_type,
+        total_hours = ${course.totalHours},
+        minimum_hours = ${course.minimumHours},
+        provider_id = ${providerId},
+        instructor_id = ${instructorId},
+        status = ${statuses[course.status]}::course_status,
+        approval_required = ${course.approvalRequired},
+        capacity = ${course.capacity},
+        updated_at = now()
+      where id = ${course.id}::uuid
+    `;
+    await replaceCourseClassifiers(course.id, course);
+    await syncCourseModules(course.id, course);
+    return NextResponse.json({ id: course.id });
+  } catch (error) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : "Neizdevās atjaunināt kursu" },
+      { status: error instanceof InstructorNotRegisteredError ? 409 : 500 },
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  if (!isDatabaseConfigured) {
+    return NextResponse.json({ message: "DATABASE_URL nav iestatīts" }, { status: 503 });
+  }
+  const id = new URL(request.url).searchParams.get("id");
+  if (!id || !uuidPattern.test(id)) {
+    return NextResponse.json({ message: "Nederīgs kursa identifikators" }, { status: 400 });
+  }
+  try {
+    const sql = getDb();
+    const [course] = await sql`
+      select id, (select count(*) from registrations where course_id = courses.id)::int as registrations
+      from courses where id = ${id}::uuid
+    `;
+    if (!course) return NextResponse.json({ message: "Kurss nav atrasts" }, { status: 404 });
+    if (Number(course.registrations) > 0) {
+      return NextResponse.json(
+        { message: "Kursu ar pieteikumiem nevar dzēst. Mainiet tā statusu uz “Atcelts”." },
+        { status: 409 },
+      );
+    }
+    await sql`delete from courses where id = ${id}::uuid`;
+    return NextResponse.json({ id });
+  } catch (error) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : "Neizdevās dzēst kursu" },
       { status: 500 },
     );
   }

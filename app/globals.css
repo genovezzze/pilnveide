@@ -9,3 +9,8 @@ body { color: #17212b; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; }
 @layer utilities {
   .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 }
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  .print-hidden { display: none !important; }
+  .certificate-page { width: 297mm; height: 210mm; max-width: none; box-shadow: none; }
+}

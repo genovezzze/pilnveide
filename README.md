@@ -9,11 +9,13 @@ Prezentējams un paplašināms MVP vienotai pedagogu profesionālās pilnveides 
 - lomu skati: administrators, pedagogs, kursu vadītājs;
 - mēneša kalendārs un norises informācijas panelis;
 - laika, vadītāja, mērķauditorijas, telpas un moduļu konfliktu noteikšana;
-- pieteikumu apstiprināšana un apmeklējuma atzīmēšana;
+- pieteikumu apstiprināšana un katras nodarbības apmeklējuma atzīmēšana Neon datubāzē;
+- reāli Neon datubāzē saglabāti pieteikumi, vietu kontrole un automātiska gaidīšanas rinda;
+- pedagogu pievienošana, rediģēšana, deaktivizēšana un CSV imports;
 - automātiska pabeigto stundu un gada minimuma uzskaite;
 - visi 14 analītiskie skati ar filtriem un CSV eksportu;
 - Neon/PostgreSQL shēma un sākuma dati;
-- pilnvērtīgs demo režīms bez ārēja datu avota.
+- izstrādes lomu priekšskatījums administratoram, pedagogam un kursu vadītājam.
 
 ## Tehnoloģijas
 
@@ -29,17 +31,47 @@ copy .env.example .env.local
 npm run dev
 ```
 
-Atveriet `http://localhost:3000`. Ja `DATABASE_URL` nav norādīts, lietotne izmanto atmiņā glabātus demonstrācijas datus. Augšējā joslā ar lauku **Skats** var pārslēgt lomu.
+Atveriet `http://localhost:3000`. Kursi, moduļi, norises un klasifikatori tiek ielādēti no Neon datubāzes. Augšējā joslā ar lauku **Skats** izstrādes laikā var pārslēgt lomu. Izvēloties pedagoga vai kursu vadītāja skatu, laukā **Persona** izvēlas īstu, aktīvu Neon profilu; pieteikumi, progress un apliecinājumi tiek rādīti šai personai.
 
 Pieteikšanās prezentācijas lapa ir pieejama adresē `/login`. Demo lietotāji:
 
 | Loma | E-pasts |
 |---|---|
 | Administrators | `admin@ventspils.lv` |
-| Pedagogs | `baiba.vitola@ventspils.lv` |
-| Kursu vadītājs | `sandra.ozola@metodcentrs.lv` |
+| Pedagogs | izvēlas no Neon reģistrētajiem pedagogiem |
+| Kursu vadītājs | izvēlas no pedagogiem ar lomu “Kursu vadītājs” |
 
 Demo režīmā parole netiek pārbaudīta.
+
+Administratora sadaļā **Pieteikumi** var pieteikt pedagogu kursam, apstiprināt vai noraidīt pieteikumu un atcelt dalību. Ja kurss ir pilns, jaunais pieteikums nonāk gaidīšanas rindā; atbrīvojoties vietai, pirmais rindā tiek virzīts tālāk automātiski. Pedagoga pašpieteikšanās tiek sasaistīta ar datubāzes profilu pēc oficiālā e-pasta.
+
+Kursu vadītāja sadaļā **Apmeklējums** var izvēlēties kursu un konkrētu nodarbību, pēc tam katram apstiprinātajam dalībniekam atzīmēt klātbūtni. Ieskaitāmās stundas serveris aprēķina no nodarbības ilguma. Sasniedzot kursa obligāto stundu apjomu, dalība un apliecinājums tiek pabeigti automātiski; kļūdainu atzīmi izlabojot, aprēķins tiek atjaunots.
+
+Pedagoga sadaļā **Mans progress** redzami no Neon ielādēti pabeigtie kursi, stundas un apliecinājumi. Katram apliecinājumam ir unikāls numurs un atsevišķs A4 ainavas skats, ko pārlūkā var drukāt vai saglabāt PDF formātā.
+
+Augšējās joslas zvaniņš rāda Neon saglabātus paziņojumus. Administrators saņem ziņu par jaunu kursa pieteikumu, pedagogs — par pieteikuma saņemšanu, gaidīšanas rindu, statusa maiņu un kursa pabeigšanu. Atverot paziņojumu, tā lasītais statuss saglabājas.
+
+Kursu vadītāja sadaļā **Dalībnieki** pieejams atsevišķs kursa dalībnieku, statusu, apmeklēto nodarbību un ieskaitīto stundu kopsavilkums ar CSV eksportu. Konfliktu analīze automātiski salīdzina Neon norises pēc laika, vadītāja, telpas, kursa moduļiem un mērķauditorijas, bet atrisinājuma statuss tiek saglabāts.
+
+Vispārīgie iestatījumi, gada stundu minimums un ieviešanas lēmumi tiek glabāti Neon. Kalendārs pedagogam un kursu vadītājam piedāvā sava darba, visu publicēto kursu, konkrēta kursa un mērķauditorijas filtrus.
+
+Iepriekšējie demonstrācijas kursi ir saglabāti kā pastāvīgi Neon ieraksti. Atkārtotai, drošai migrācijas palaišanai bez dublikātiem izmantojiet:
+
+```bash
+npm run db:migrate-demo
+```
+
+## Pedagogu pievienošana
+
+Administratora sadaļā **Pedagogi** var pievienot vienu pedagogu manuāli vai importēt vairākus no CSV faila. CSV failā nepieciešamas kolonnas:
+
+```text
+Vārds Uzvārds;E-pasts;Iestāde;Priekšmets;Izglītības posms;Lomas;Tālrunis
+```
+
+Vairākas iestādes, priekšmetus, izglītības posmus un lomas vienā CSV laukā atdala ar `|`, piemēram, `Matemātika|Datorika`, `Sākumskola|Pamatskola` un `Pedagogs|Metodiķis|Kursu vadītājs|Mācību jomas vadītājs`. Nosaukumiem jāsakrīt ar platformas klasifikatoros pieejamajām vērtībām. Citas lomas var pievienot sadaļā **Iestatījumi → Pārvaldīt sarakstus → Pedagogu lomas**. Sadaļā var lejupielādēt gatavu CSV paraugu.
+
+Piešķirot pedagogam lomu **Kursu vadītājs**, sistēma automātiski izveido sasaistītu vadītāja profilu. Kursa formā var izvēlēties tikai aktīvu, reģistrētu kursu vadītāju; brīva teksta vadītājus izveidot nevar.
 
 ## Neon pieslēgšana
 

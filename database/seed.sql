@@ -18,8 +18,10 @@ insert into public.education_stages(name) select unnest(array[
 insert into public.target_audiences(name) select unnest(array[
 'Pirmsskola','Pirmsskola + sākumskola','Sākumskola','Pamatskola','Vidusskola','Atbalsta personāls',
 'Interešu izglītība','Vadības komandas','Jauktas grupas']) on conflict do nothing;
+insert into public.professional_roles(name) select unnest(array[
+'Pedagogs','Metodiķis','Kursu vadītājs','Mācību jomas vadītājs']) on conflict do nothing;
 insert into public.providers(name,provider_type,contact_person,email) values
-('Ventspils Izglītības pārvalde','internal','Ilze Bērziņa','izglitiba@ventspils.lv'),
+('Ventspils Izglītības pārvalde','internal','Irīna Lučina','izglitiba@ventspils.lv'),
 ('Ventspils Digitālais centrs','internal','Sandra Ozola','macibas@digitalaiscentrs.lv'),
 ('Latvijas Universitāte','external','Agnese Ziediņa','agnese@lu.lv'),
 ('Metodiskais centrs “Izaugsme”','external','Andris Siliņš','andris@izaugsme.lv') on conflict do nothing;

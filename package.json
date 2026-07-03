@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "db:setup": "node --env-file=.env.local scripts/setup-database.mjs"
+    "db:setup": "node --env-file=.env.local scripts/setup-database.mjs",
+    "db:migrate-demo": "node --env-file=.env.local scripts/migrate-demo-data.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

@@ -1,1 +1,5 @@
-import { TeachersPage } from "@/components/simple-pages"; export default function Page(){ return <TeachersPage />; }
+import { TeacherManager } from "@/components/teachers/teacher-manager";
+
+export default function Page() {
+  return <TeacherManager />;
+}

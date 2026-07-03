@@ -1,1 +1,5 @@
-import { ProfileProgress } from "@/components/simple-pages"; export default function Page(){ return <ProfileProgress />; }
+import { ProfileProgress } from "@/components/profile-progress";
+
+export default function Page() {
+  return <ProfileProgress />;
+}

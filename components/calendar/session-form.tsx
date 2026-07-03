@@ -1,8 +1,8 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CalendarPlus, Save } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Save, Trash2 } from "lucide-react";
 import { useApp } from "@/components/app-provider";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -15,12 +15,13 @@ function localDateTime(date: Date) {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
-export function SessionForm() {
+export function SessionForm({ id }: { id?: string }) {
   const router = useRouter();
-  const { courses, addSession } = useApp();
+  const { courses, addSession, updateSession, deleteSession } = useApp();
+  const existing = useMemo(() => courses.flatMap((course) => course.sessions.map((session) => ({ session, course }))).find((item) => item.session.id === id), [courses, id]);
   const availableCourses = useMemo(
-    () => courses.filter((course) => !["Pabeigts", "Atcelts"].includes(course.status)),
-    [courses],
+    () => courses.filter((course) => !["Pabeigts", "Atcelts"].includes(course.status) || course.id === existing?.course.id),
+    [courses, existing],
   );
   const initialStart = useMemo(() => {
     const date = new Date();
@@ -39,8 +40,19 @@ export function SessionForm() {
   const [end, setEnd] = useState(initialEnd);
   const [format, setFormat] = useState<SessionFormat>("Klātienē");
   const [location, setLocation] = useState("");
+  const [status, setStatus] = useState<CourseSession["status"]>("Plānots");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (!existing) return;
+    setCourseId(existing.course.id);
+    setTitle(existing.session.title);
+    setStart(localDateTime(new Date(existing.session.start)));
+    setEnd(localDateTime(new Date(existing.session.end)));
+    setFormat(existing.session.format);
+    setLocation(existing.session.location);
+    setStatus(existing.session.status);
+  }, [existing]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -49,7 +61,7 @@ export function SessionForm() {
     if (title.trim().length < 3 || location.trim().length < 2) return setError("Aizpildiet norises nosaukumu un vietu");
 
     const session: CourseSession = {
-      id: crypto.randomUUID(),
+      id: existing?.session.id ?? crypto.randomUUID(),
       courseId: selectedCourse.id,
       title: title.trim(),
       start: new Date(start).toISOString(),
@@ -59,22 +71,35 @@ export function SessionForm() {
       capacity: selectedCourse.capacity,
       instructor: selectedCourse.instructor,
       targetAudiences: selectedCourse.targetAudiences,
-      status: "Plānots",
+      status,
     };
     setSaving(true);
     setError("");
     try {
-      await addSession(session, selectedCourse.title);
+      if (existing) await updateSession(session, selectedCourse.title);
+      else await addSession(session, selectedCourse.title);
       router.push("/calendar");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Neizdevās saglabāt norisi");
       setSaving(false);
     }
   };
+  const removeSession = async () => {
+    if (!existing || !window.confirm(`Vai neatgriezeniski dzēst norisi “${existing.session.title}”?`)) return;
+    setSaving(true);
+    setError("");
+    try {
+      await deleteSession(existing.session.id);
+      router.push("/calendar");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Neizdevās dzēst norisi");
+      setSaving(false);
+    }
+  };
 
   return <form onSubmit={submit}>
     <button type="button" onClick={() => router.back()} className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-500"><ArrowLeft size={16} /> Atpakaļ</button>
-    <PageHeader eyebrow="Vienotais plāns" title="Pievienot norisi kalendāram" description="Izvēlieties kursu, datumu, laiku un norises vietu." action={<Button type="submit" disabled={saving || !selectedCourse}><Save size={17} /> {saving ? "Saglabā…" : "Saglabāt norisi"}</Button>} />
+    <PageHeader eyebrow="Vienotais plāns" title={existing ? "Rediģēt norisi" : "Pievienot norisi kalendāram"} description="Izvēlieties kursu, datumu, laiku un norises vietu." action={<div className="flex gap-2">{existing && <Button type="button" variant="outline" onClick={removeSession} disabled={saving}><Trash2 size={16} className="text-red-500" /> Dzēst</Button>}<Button type="submit" disabled={saving || !selectedCourse}><Save size={17} /> {saving ? "Saglabā…" : "Saglabāt norisi"}</Button></div>} />
     {error && <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
     <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
       <Card>
@@ -86,6 +111,7 @@ export function SessionForm() {
           <Field label="Beigas"><Input type="datetime-local" value={end} onChange={(event) => setEnd(event.target.value)} required /></Field>
           <Field label="Formāts"><Select value={format} onChange={(event) => setFormat(event.target.value as SessionFormat)}><option>Klātienē</option><option>Tiešsaistē</option><option>Hibrīds</option></Select></Field>
           <Field label={format === "Tiešsaistē" ? "Tiešsaistes saite" : "Norises vieta"}><Input value={location} onChange={(event) => setLocation(event.target.value)} placeholder={format === "Tiešsaistē" ? "https://…" : "Adrese vai telpa"} required /></Field>
+          {existing && <Field label="Statuss"><Select value={status} onChange={(event) => setStatus(event.target.value as CourseSession["status"])}><option>Plānots</option><option>Apstiprināts</option><option>Pabeigts</option><option>Atcelts</option></Select></Field>}
         </CardContent>
       </Card>
       <Card>

@@ -1,1 +1,5 @@
-import { InstructorPage } from "@/components/simple-pages"; export default function Page(){ return <InstructorPage attendance />; }
+import { ParticipantsView } from "@/components/instructor/participants-view";
+
+export default function Page() {
+  return <ParticipantsView />;
+}

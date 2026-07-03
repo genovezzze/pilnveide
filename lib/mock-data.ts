@@ -10,9 +10,10 @@ export const subjects = ["Latviešu valoda", "Matemātika", "Angļu valoda", "Da
 export const stages = ["Pirmsskola", "Sākumskola", "Pamatskola", "Vidusskola", "Interešu izglītība", "Atbalsta personāls", "Vadība"];
 export const audiences = ["Pirmsskola", "Pirmsskola + sākumskola", "Sākumskola", "Pamatskola", "Vidusskola", "Atbalsta personāls", "Interešu izglītība", "Vadības komandas", "Jauktas grupas"];
 export const providers = ["Ventspils Izglītības pārvalde", "Ventspils Digitālais centrs", "Latvijas Universitāte", "Metodiskais centrs “Izaugsme”"];
+export const professionalRoles = ["Pedagogs", "Metodiķis", "Kursu vadītājs", "Mācību jomas vadītājs"];
 
 export const users: UserProfile[] = [
-  { id: "u-admin", fullName: "Ilze Bērziņa", email: "ilze.berzina@ventspils.lv", role: "administrators", institution: "Ventspils Izglītības pārvalde", subject: "Vadība un līderība", educationStage: "Vadība", completedHours: 42 },
+  { id: "u-admin", fullName: "Irīna Lučina", email: "ilze.berzina@ventspils.lv", role: "administrators", institution: "Ventspils Izglītības pārvalde", subject: "Vadība un līderība", educationStage: "Vadība", completedHours: 42 },
   { id: "u-teacher", fullName: "Baiba Vītola", email: "baiba.vitola@ventspils.lv", role: "pedagogs", institution: "Ventspils Centra sākumskola", subject: "Matemātika", educationStage: "Sākumskola", completedHours: 28 },
   { id: "u-instructor", fullName: "Sandra Ozola", email: "sandra.ozola@metodcentrs.lv", role: "kursu_vaditajs", institution: "Metodiskais centrs “Izaugsme”", subject: "Digitālās prasmes", educationStage: "Jauktas grupas", completedHours: 0 },
   { id: "u-4", fullName: "Mārtiņš Liepa", email: "martins@ventspils.lv", role: "pedagogs", institution: institutions[0], subject: "Datorika", educationStage: "Vidusskola", completedHours: 38 },
